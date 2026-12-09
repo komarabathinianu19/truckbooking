@@ -21,7 +21,7 @@ export default function HomePage(){
    <nav id="hive-menu" className={'hive-nav '+(open?'is-open':'')} aria-label={h('menu')}>
     <Link to="/home" className="active" aria-current="page" onClick={()=>setOpen(false)}>{h('home')}</Link>
     {services.map(({key,path})=><Link key={key} to={path}>{t(key)}</Link>)}
-    <button onClick={()=>{setPanel('help');setOpen(false);}}>{h('help')}</button>
+    <Link to="/" onClick={()=>setOpen(false)}>Website</Link><button onClick={()=>{setPanel('help');setOpen(false);}}>{h('help')}</button>
    </nav>
    <div className="hive-top-actions"><button className="hive-icon-button hive-menu-toggle" aria-label={h('menu')} aria-controls="hive-menu" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?<X/>:<Menu/>}</button><button className="hive-icon-button hive-bell" aria-label={h('notifications')} onClick={()=>{setOpen(false);setPanel(panel==='notifications'?'':'notifications');}}><Bell size={27}/>{notes.some(n=>!n.read)&&<i/>}</button><Link to="/profile" className="hive-icon-button hive-account" aria-label={t('profile.navLabel')}><UserCircle size={34}/></Link></div>
   </header>

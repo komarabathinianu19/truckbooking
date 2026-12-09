@@ -1,0 +1,186 @@
+/* TruckLink | cinematic full-bleed movie treatment. All rules scoped to homepage. */
+.film-journey { --film-gold: #efc351; --film-dark: #071911; --film-white: #fcfcf8; background: #081c18; }
+.film-journey .jy-pin { min-height: 700px; height: 100svh; overflow: hidden; background: #151f1d; }
+.film-journey .jy-scene { filter: contrast(1.075) saturate(.92); transition: opacity .35s ease; }
+.film-journey[data-stage="0"] .jy-scene,
+.film-journey[data-stage="1"] .jy-scene { opacity: 0 !important; }
+.film-journey[data-stage="2"] .jy-scene,
+.film-journey[data-stage="3"] .jy-scene,
+.film-journey[data-stage="4"] .jy-scene,
+.film-journey[data-stage="5"] .jy-scene { opacity: 1; }
+.film-visual { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.film-footage { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .42s ease, visibility .42s; overflow: hidden; background: #101a18; }
+.film-footage.is-active { opacity: 1; visibility: visible; }
+.film-footage img,
+.film-footage video { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center; position: absolute; inset: 0; }
+.film-footage video { z-index: 2; }
+.film-footage img { animation: film-kenburns 11s ease-in-out both alternate infinite; transform-origin: 45% 53%; }
+.film-footage--customer { background: #101d1b; }
+.film-footage--customer img { object-position: 50% 52%; filter: contrast(1.07) saturate(.86) brightness(.66); }
+.film-footage--customer::after { content: ''; position: absolute; z-index: 3; inset: 0; background: linear-gradient(90deg, rgba(2,20,18,.05) 7%, rgba(2,16,16,.08) 35%, rgba(1,11,14,.72) 97%), linear-gradient(0deg,rgba(2,13,15,.36),transparent 55%); }
+.film-footage--crew,
+.film-footage--handover { -webkit-mask-image: linear-gradient(90deg,#000 0%,#000 16%,rgba(0,0,0,.9) 36%,transparent 70%); mask-image: linear-gradient(90deg,#000 0%,#000 16%,rgba(0,0,0,.9) 36%,transparent 70%); background: transparent; }
+.film-footage--crew img { object-position: 40% 52%; filter: contrast(1.15) saturate(.86) brightness(.87); }
+.film-footage--handover img { object-position: 36% center; filter: contrast(1.1) saturate(.9) brightness(.64) sepia(.05); }
+.film-footage--crew::after,
+.film-footage--handover::after { content: ''; position: absolute; inset: 0; z-index: 3; background: linear-gradient(0deg,rgba(1,10,8,.48),transparent 43%); }
+.film-visual[data-playing="false"] *,
+.film-visual[data-playing="false"] *::before,
+.film-visual[data-playing="false"] *::after { animation-play-state: paused !important; }
+@keyframes film-kenburns { from { transform: scale(1.025) translate(-.5%,0); } to { transform: scale(1.11) translate(1.6%,-1.1%); } }
+
+/* Smartphone is the prop in the booking shot, not a text information card. */
+.film-device-shot { position: absolute; z-index: 6; top: 48%; right: clamp(5%, 13vw, 23%); transform: translateY(-48%); perspective: 1100px; }
+.film-phone { width: clamp(202px,20.5vw,273px); height: clamp(388px,39.5vw,535px); padding: 8px; border-radius: 37px; background: linear-gradient(135deg,#444b47 0%,#070c0b 40%,#606760 59%,#090f0d 91%); box-shadow: 22px 34px 65px rgba(0,0,0,.61), inset 0 0 0 1px #a5aaa4; transform: rotateY(-8deg) rotateZ(3deg); transform-style: preserve-3d; animation: film-handheld 5.7s ease-in-out infinite alternate; position: relative; }
+.film-phone-rim { position: absolute; top: 12px; left: 50%; translate: -50% 0; width: 33%; height: 19px; border-radius: 0 0 14px 14px; background: #060908; z-index: 8; display: grid; place-items: center; }
+.film-camera { width: 6px; height: 6px; border-radius: 50%; background: #192b34; box-shadow: 0 0 1px #456584; }
+.film-phone-screen { height: 100%; border-radius: 29px; overflow: hidden; background: #fbfbf8; padding: 22px 12px 14px; color: #123626; font-family: var(--font-body, system-ui); }
+.film-phone-top { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 900; margin: 0 5px 13px; }
+.film-phone-signal { letter-spacing: 1px; }
+.film-phone-brand { border-bottom: 1px solid #e5ede6; padding-bottom: 12px; display: flex; align-items: center; gap: 7px; color: #0a4a29; font-size: 13px; }
+.film-phone-brand > span:last-child { margin-left: auto; font-size: 17px; }
+.film-phone-logo { background: #0c4b2a; color: #fff; border-radius: 7px; width: 26px; height: 25px; display: grid; place-items: center; }
+.film-form-sequence h3 { margin: 21px 0 1px; font-size: clamp(17px,1.8vw,22px); letter-spacing: -.05em; font-weight: 900; line-height: 1.08; }
+.film-phone-overline { font-size: 7px; font-weight: 900; color: #82988a; letter-spacing: .12em; }
+.film-book-field { margin-top: 11px; padding: 10px 9px; display: grid; grid-template-columns: 16px 1fr 9px; align-items: center; gap: 6px; background: #f4f7f2; border: 1px solid #e4eee2; border-radius: 10px; color: #087637; opacity: 0; transform: translateY(5px); animation: film-show-field .25s cubic-bezier(.2,.7,.2,1) forwards; }
+.film-book-field:nth-of-type(2) { margin-top: 9px; }
+.film-book-field small { font-size: 7px; display: block; color: #627567; font-weight: 700; line-height: 1.4; }
+.film-book-field b { font-size: clamp(8px,.8vw,10px); display: block; color: #143e28; font-weight: 900; white-space: nowrap; }
+.film-book-field > span { font-weight: 900; font-size: 11px; }
+.film-book-field--one { animation-delay: .55s; }
+.film-book-field--two { animation-delay: 1.43s; }
+.film-book-field--three { animation-delay: 2.32s; }
+.film-book-field--four { animation-delay: 3.21s; }
+.film-phone-confirm-btn { display: flex; justify-content: space-between; align-items: center; margin-top: 15px; padding: 12px; font-size: 10px; font-weight: 900; color: #fff; background: linear-gradient(95deg,#0a602d,#129537); border-radius: 9px; opacity: 0; transform: scale(.95); animation: film-book-button .65s 4.3s ease forwards; }
+.film-phone-lock { display: flex; align-items: center; gap: 4px; justify-content: center; font-size: 7px; margin-top: 11px; color: #709080; }
+@keyframes film-book-button { 0% { opacity: 0; transform: scale(.95); } 48% { opacity: 1; transform: scale(1.035); box-shadow: 0 0 0 0 rgba(28,157,63,.6); } 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 4px rgba(28,157,63,.10); } }
+@keyframes film-show-field { to { opacity: 1; transform: none; } }
+@keyframes film-handheld { to { transform: rotateY(-5deg) rotateZ(.8deg) translateY(-7px); } }
+.film-phone-confirm { margin: 42px 0 0; display: grid; align-items: center; justify-items: center; text-align: center; animation: film-pop-in .46s cubic-bezier(.15,.9,.2,1) both; }
+.film-phone-success { width: 74px; height: 74px; display: grid; place-items: center; color: #0b9445; background: #e9f7e7; border-radius: 50%; }
+.film-phone-confirm h3 { font-size: 24px; line-height: 1.08; letter-spacing: -.05em; font-weight: 900; margin: 22px 0 12px; }
+.film-phone-confirm small { letter-spacing: .1em; font-weight: 900; font-size: 8px; color: #6f8270; margin-bottom: 8px; }
+.film-phone-confirm > strong { font-size: 11px; }
+.film-route-line { margin: 25px 0 0; width: 100%; display: flex; justify-content: space-around; align-items: center; font-size: 12px; font-weight: 900; color: #1e432c; border-top: 1px dashed #cadbc6; padding-top: 16px; }
+.film-phone-receipt { margin-top: 30px; color: white; background: #006c32; width: 100%; border-radius: 9px; font-size: 10px; padding: 13px; font-weight: 900; }
+@keyframes film-pop-in { from { transform: scale(.9) translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Real commercial film-style unobtrusive HUD; no panels over the picture. */
+.film-filmgrain { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at center,transparent 35%,rgba(3,12,11,.36) 100%), linear-gradient(0deg,rgba(0,10,10,.55),transparent 27%,transparent 84%,rgba(0,7,7,.42)); }
+.film-crop { position: absolute; left: 0; right: 0; height: 19px; z-index: 4; background: #06120f; pointer-events: none; }
+.film-crop--top { top: 0; }
+.film-crop--bottom { bottom: 0; }
+.film-brand { position: absolute; z-index: 6; top: clamp(88px,10.7vh,111px); left: max(28px,calc((100vw - 1300px) / 2)); display: flex; align-items: center; gap: 6px; color: #f8f8ed; font-size: 12px; font-weight: 1000; letter-spacing: .13em; text-shadow: 0 1px 10px #0b181b; }
+.film-brand > span:last-child { font-size: 9px; font-weight: 600; opacity: .64; letter-spacing: .12em; }
+.film-brand-dot { background: #e5b53d; border-radius: 50%; width: 7px; height: 7px; box-shadow: 0 0 11px #e9b63b; }
+.film-demo-label { position: absolute; right: max(26px,calc((100vw - 1300px) / 2)); top: clamp(91px,10.7vh,114px); z-index: 6; font-size: 9px; color: rgba(255,255,255,.86); letter-spacing: .1em; font-weight: 800; text-shadow: 0 1px 9px #111; }
+.film-loading-status { position: absolute; z-index: 6; right: max(25px, calc((100vw - 1300px)/2)); top: 45%; color: #fafafa; background: rgba(0,15,12,.62); padding: 7px 12px; border-radius: 30px; font-size: 10px; letter-spacing: .05em; }
+.film-caption { position: absolute; z-index: 6; left: max(28px,calc((100vw - 1300px)/2)); bottom: clamp(116px,13vh,136px); display: grid; justify-items: start; gap: 4px; color: #f9f9f0; text-shadow: 0 2px 18px rgba(0,0,0,.8); pointer-events: none; }
+.film-caption > span { font-size: 10px; font-weight: 800; letter-spacing: .19em; color: #dfcc9f; }
+.film-caption > span i { color: #e7b941; font-style: normal; }
+.film-caption strong { font-size: clamp(15px,1.45vw,21px); font-weight: 850; letter-spacing: -.02em; }
+.film-caption small { font-size: 10px; color: rgba(255,255,255,.83); font-weight: 600; letter-spacing: .03em; }
+.film-caption small span { margin-inline: 4px; color: #e2b943; }
+.film-journey .film-controlbar { z-index: 9; bottom: 39px; display: grid; grid-template-columns: auto 1fr; width: min(1300px, calc(100% - 56px)); gap: 12px; pointer-events: none; align-items: center; }
+.film-controlbar .cin-controls { display: flex; gap: 7px; pointer-events: auto; }
+.film-controlbar .jy-ctl { width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center; border-radius: 11px; background: rgba(8,20,18,.72); backdrop-filter: blur(11px); border: 1px solid rgba(255,255,255,.28); box-shadow: none; color: white; cursor: pointer; }
+.film-controlbar .jy-ctl:hover { background: rgba(14,73,37,.9); color: white; border-color: rgba(255,255,255,.65); }
+.film-controlbar .jy-ctl:disabled { opacity: .31; cursor: not-allowed; }
+.film-controlbar .jy-steps { display: flex; gap: 6px; min-width: 0; width: 100%; pointer-events: auto; }
+.film-controlbar .jy-step { min-width: 0; flex: 1 1 0; color: #ecefe9; background: rgba(7,19,17,.66); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.24); font-size: clamp(10px,.69vw,12px); letter-spacing: 0; padding: 13px 6px; white-space: nowrap; border-radius: 9px; box-shadow: none; cursor: pointer; }
+.film-controlbar .jy-step span { color: #f5c547; font-size: 10px; margin-right: 5px; }
+.film-controlbar .jy-step:hover { background: rgba(4,54,28,.86); border-color: #6e9b82; }
+.film-journey[data-stage="0"] .jy-step[data-i="0"],
+.film-journey[data-stage="1"] .jy-step[data-i="1"],
+.film-journey[data-stage="2"] .jy-step[data-i="2"],
+.film-journey[data-stage="3"] .jy-step[data-i="3"],
+.film-journey[data-stage="4"] .jy-step[data-i="4"],
+.film-journey[data-stage="5"] .jy-step[data-i="5"] { color: #0d291b; border-color: #efbd4a; background: linear-gradient(120deg,#e9bd47,#f5d67c); font-weight: 900; }
+.film-journey[data-stage="0"] .jy-step[data-i="0"] span,
+.film-journey[data-stage="1"] .jy-step[data-i="1"] span,
+.film-journey[data-stage="2"] .jy-step[data-i="2"] span,
+.film-journey[data-stage="3"] .jy-step[data-i="3"] span,
+.film-journey[data-stage="4"] .jy-step[data-i="4"] span,
+.film-journey[data-stage="5"] .jy-step[data-i="5"] span { color: #0d291b; }
+.film-controlbar .cin-track { height: 2px; grid-column: 1/-1; border-radius: 2px; background: rgba(255,255,255,.22); overflow: hidden; }
+.film-controlbar .cin-track span { display: block; height: 100%; background: #f5ce56; width: calc(var(--p, 0) * 100%); transition: width .08s linear; }
+.film-journey .cin-credit { z-index: 8; bottom: 21px; left: max(28px,calc((100vw - 1300px) / 2)); color: rgba(247,247,240,.7); background: transparent; padding: 0; font-size: 8px; font-weight: 500; text-decoration: none; }
+.film-journey .cin-credit:hover { text-decoration: underline; }
+
+/* Final commercial end slate is text-only, not a floating UI card. */
+.film-completion { position: absolute; z-index: 7; inset: 0; opacity: 0; visibility: hidden; transition: opacity .52s ease, visibility .52s; pointer-events: none; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center; background: radial-gradient(ellipse at center,rgba(3,33,22,.88),rgba(4,14,13,.72)); color: #fffdf8; }
+.film-completion.is-visible { opacity: 1; visibility: visible; pointer-events: auto; }
+.film-completion-tick { color: #e7c064; display: grid; place-items: center; width: 90px; height: 90px; border: 1px solid rgba(238,194,96,.6); border-radius: 50%; margin-bottom: 18px; }
+.film-completion-overline { color: #f3d48c; font-size: 11px; letter-spacing: .26em; font-weight: 900; }
+.film-completion h2 { font-family: var(--font-head,serif); font-size: clamp(45px,6.5vw,92px); letter-spacing: -.06em; line-height: 1.02; font-weight: 800; margin: 12px 0 17px; }
+.film-completion-line { font-size: 14px; color: rgba(255,255,255,.76); }
+.film-book-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; color: #092e1b; text-decoration: none; background: linear-gradient(110deg,#ebbc42,#f5d684); border-radius: 100px; padding: 12px 23px; font-weight: 900; margin-top: 24px; font-size: 12px; }
+.film-book-cta:hover { background: #fff; }
+.film-fallback { position: absolute; inset: 0; z-index: 0; }
+.film-fallback img { width: 100%; height: 100%; object-fit: cover; }
+.film-no-webgl { position: absolute; left: max(32px,10vw); bottom: 20%; z-index: 4; color: #fff; text-shadow: 0 2px 10px #072; }
+.film-no-webgl h1 { font-size: clamp(38px,6vw,70px); }
+.film-no-webgl p { color: #f7f7f3; font-size: 18px; }
+
+@media (max-width: 1100px) {
+  .film-controlbar .jy-step span { display: none; }
+  .film-controlbar .jy-step { font-size: 10px; }
+  .film-device-shot { right: 9%; }
+}
+@media (max-width: 760px) {
+  .film-journey .jy-pin { min-height: 680px; height: 100svh; }
+  .film-journey .film-crop { height: 10px; }
+  .film-brand { top: 86px; left: 15px; font-size: 10px; }
+  .film-brand > span:last-child { font-size: 7px; }
+  .film-demo-label { top: 86px; right: 12px; font-size: 7px; max-width: 40vw; line-height: 1.25; text-align: right; }
+  .film-footage--customer img { object-position: 41% center; }
+  .film-footage--customer::after { background: linear-gradient(90deg,rgba(0,15,13,.1),rgba(0,15,14,.44)); }
+  .film-footage--crew, .film-footage--handover { -webkit-mask-image: linear-gradient(0deg,#000 10%,transparent 87%); mask-image: linear-gradient(0deg,#000 10%,transparent 87%); }
+  .film-footage--crew img, .film-footage--handover img { object-position: 51% 55%; }
+  .film-device-shot { top: 48%; right: 4%; transform: translateY(-48%); }
+  .film-phone { width: clamp(178px,42vw,244px); height: clamp(370px,85vw,490px); }
+  .film-phone-screen { padding: 20px 9px 12px; border-radius: 28px; }
+  .film-form-sequence h3 { font-size: 18px; margin-top: 18px; }
+  .film-book-field { margin-top: 9px; padding: 9px 7px; }
+  .film-book-field b { font-size: 8px; }
+  .film-caption { bottom: 154px; left: 15px; right: 15px; gap: 3px; }
+  .film-caption > span { font-size: 9px; }
+  .film-caption strong { font-size: 17px; }
+  .film-caption small { font-size: 9px; }
+  .film-journey .film-controlbar { bottom: 47px; width: calc(100% - 20px); grid-template-columns: 1fr; gap: 8px; }
+  .film-controlbar .jy-steps { order: 1; justify-content: flex-start; gap: 6px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding-bottom: 2px; }
+  .film-controlbar .jy-steps::-webkit-scrollbar { display: none; }
+  .film-controlbar .jy-step { flex: 0 0 auto; white-space: nowrap; font-size: 10px; padding: 10px 12px; scroll-snap-align: center; }
+  .film-controlbar .cin-controls { order: 2; justify-content: center; }
+  .film-controlbar .jy-ctl { width: 36px; height: 36px; flex-basis: 36px; }
+  .film-controlbar .cin-track { order: 3; grid-column: 1; }
+  .film-journey .cin-credit { bottom: 20px; left: 12px; font-size: 7px; }
+  .film-loading-status { top: 15%; right: 13px; }
+  .film-completion h2 { font-size: clamp(43px,12vw,66px); }
+  .film-completion-line { font-size: 12px; }
+  .film-completion-tick { width: 70px; height: 70px; margin-bottom: 14px; }
+  .film-journey .jy-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 380px) {
+  .film-brand > span:last-child { display: none; }
+  .film-phone { width: 174px; height: 368px; }
+  .film-device-shot { right: 2%; }
+  .film-book-field { margin-top: 7px; padding-block: 7px; }
+  .film-book-field b { font-size: 7.3px; }
+  .film-phone-brand { padding-bottom: 7px; }
+  .film-form-sequence h3 { margin-top: 14px; }
+  .film-phone-confirm-btn { margin-top: 8px; padding: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-phone, .film-footage img, .film-book-field, .film-phone-confirm-btn, .film-phone-confirm { animation-duration: .001ms !important; animation-delay: 0ms !important; }
+  .film-footage, .film-completion, .film-journey .jy-scene { transition-duration: 0s !important; }
+}
+
+/* Direct link to the unchanged actual booking flow remains visible in every chapter. */
+.film-book-shortcut { position: absolute; z-index: 9; right: max(26px,calc((100vw - 1300px)/2)); top: clamp(115px,13vh,139px); display: inline-flex; align-items: center; gap: 6px; text-decoration: none; background: rgba(8,47,29,.87); backdrop-filter: blur(12px); color: #f7f7ec; border: 1px solid rgba(242,208,99,.53); padding: 7px 11px; border-radius: 9px; font-size: 11px; font-weight: 800; }
+.film-book-shortcut:hover { background: #145a32; color: white; }
+@media (max-width:760px) { .film-book-shortcut { right: 12px; top: 112px; font-size: 9px; padding: 6px 8px; } }
+/* The old hero consumed 560 screen-heights to drive scroll scenes.
+   This version autoplay-plays in one viewport; scrolling must reach the real site. */
+.film-journey.jy { height: auto; min-height: 0; }
+.film-journey .jy-pin { position: relative; top: auto; }

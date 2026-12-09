@@ -1,0 +1,9 @@
+# TruckHive dual booking
+
+Both independent frontend apps expose approved trucks in Explore > All registered trucks, even without an owner availability post. Direct customers choose pickup/drop, date/time, goods, load weight and offer a per-trip fare. Four exterior photos and basic specs are public; identity and vehicle documents stay private. Existing verified-customer login and owner-only actions remain required.
+
+Explore > Posted availability shows future owner listings with their posted schedule and fare rules. Filters for dates, pickup/destination and fare apply to scheduled listings; truck specifications apply to both. Only one scheduled listing per truck remains supported. A truck can be visible in both sections; it is one physical vehicle.
+
+Request/counteroffer does not reserve the truck. Acceptance (including customer acceptance of an owner's counteroffer) reserves the entire truck, closes competing pending requests across both sources and withdraws other active posts. The truck remains visible in the registered catalog as Already booked, through driver assignment and transport. Completion holds the truck as unavailable until the owner selects My Trucks > Mark as available. A withdrawn scheduled listing is not restored automatically; the owner can post a new one. Previous local approved records are projected into the catalog without re-registration. Previous in-progress bookings remain locked. The app uses local simulated data, no cross-device synchronization or server-side concurrency protection.
+
+Tests: `node tests/run-all.mjs`; `node tests/customer-booking-ui.mjs`; `node tests/owner-dashboard.mjs`; `node tests/post-availability-ui.mjs`; `node tests/booking-maps.mjs`; `node tests/availability-schedule.mjs`. Browser and Android device runtime tests not performed in this environment.

@@ -1,0 +1,5 @@
+# Posted availability summary in All Trucks
+
+Both apps now attach a read-only `postedAvailability` summary to approved truck catalogue results when the same truck has a marketable, owner-published scheduled listing. The summary displays the pickup location, date and reporting time on the All Trucks card and direct truck details. It disappears after withdrawal, expiry or reservation. The Posted Availability tab is unchanged, and direct booking inputs, fare and schedule remain independently chosen by customers. No draft, private owner data or direct request is exposed as a posted schedule.
+
+Validation: 80 functional regression tests passed across the two apps, including new lifecycle coverage; both Explore and customer booking static UI suites passed; all 180 JS/JSX source files under src parsed with TypeScript. The separate Babel-based native text audit could not run because the local Babel parser dependency is not installed in this environment. Live browser/device testing was not performed.

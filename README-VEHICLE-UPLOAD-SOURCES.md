@@ -1,0 +1,7 @@
+# Vehicle upload source options
+
+Based on the supplied Add Truck upload design. The existing six vehicle document slots have three distinct source actions: Take Photo, Choose Image, Upload PDF. The six vehicle photograph slots have only Take Photo and Choose Image. Existing slot names, workflow, local file references, preview, remove, replacement, and admin review are preserved. A status chip describes attachment presence, not admin approval. Each file must be nonempty, supported format (JPEG, PNG, WebP; PDF only for documents) and no more than 10 MiB (10 × 1024 × 1024 bytes). All validation paths and English/Telugu/Hindi text were updated.
+
+Mobile: uses the existing Expo Camera permission flow and rear camera; gallery action opens an image-filtered system picker (available providers depend on OS); PDF uses a PDF-filtered system picker. Camera assets are copied to app storage using existing fallback methods, then the temporary capture is removed. Web: camera action uses browser getUserMedia with rear camera preference; requires HTTPS or localhost and camera permission; Choose Image and Upload PDF use separately filtered file inputs. If camera access is unavailable, users may choose an existing image instead. No new dependencies, backend or API keys.
+
+Validation performed: 72 existing regression tests; 14 mocked native file storage tests (including source restrictions, capture persistence and limit boundary); JS/JSX parser checks. Physical devices and browser camera access have not been tested in this environment.

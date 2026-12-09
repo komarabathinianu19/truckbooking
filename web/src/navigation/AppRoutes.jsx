@@ -1,3 +1,5 @@
+import PublicWebsite from '../marketing/PublicWebsite.jsx';
+import {isPublicPath,readDestination} from './entryPaths.js';
 import TruckEntry from '../pages/trucks/TruckEntry.jsx';
 import {isMockAdmin} from '../mock/services/session.mock.js';
 import DevReviewPage from '../pages/profile/manual/DevReviewPage.jsx';
@@ -19,14 +21,16 @@ export default function AppRoutes(){ const { initializing, isAuthenticated, erro
  const [languageConfirmed,setLanguageConfirmed]=useState(false);
  const location=useLocation(), navigate=useNavigate();
  const [minDone,setMinDone]=useState(false);useEffect(()=>{const timer=setTimeout(()=>setMinDone(true),1400);return()=>clearTimeout(timer);},[]);
+ if(isPublicPath(location.pathname)) return <PublicWebsite/>;
  const stage=startupStage({initializing,minDone,recoveryRequired:error==='storage.recoveryRequired',languageConfirmed});
  if(stage==='splash') return <HiveSplash/>;
  if(stage==='recovery') return <main role="alert" className="p-6 space-y-4"><h1>{t('storage.recoveryTitle')}</h1><p>{t(error)}</p><p>{t('storage.affected')}: {t('storage.categories.'+recoveryCategory)}</p><p>{t('storage.restricted')}</p><p className="text-sm">{recoveryReason}</p><button type="button" disabled={loading} onClick={retryStorage}>{t(loading?'loading':'storage.retry')}</button></main>;
- if(stage==='language') return <AuthLayout><LanguagePage onContinue={()=>{setLanguageConfirmed(true);if(location.pathname==='/language') navigate('/',{replace:true});}}/></AuthLayout>;
+ if(stage==='language') return <AuthLayout><LanguagePage onContinue={()=>{setLanguageConfirmed(true);if(location.pathname==='/language') navigate('/login',{replace:true});}}/></AuthLayout>;
  if(isAuthenticated&&isMockAdmin(user)) return <Routes><Route path="/admin" element={<DevReviewPage/>}/><Route path="*" element={<Navigate to="/admin" replace/>}/></Routes>;
- const guest = el => isAuthenticated ? <Navigate to="/home" replace/> : el;
+ const guest = el => isAuthenticated ? <Navigate to={readDestination(location.search)} replace/> : el;
  return <Routes>
-  <Route path="/" element={<Navigate to={isAuthenticated?'/home':hasChosen?'/login':'/language'} replace/>}/>
+  
+  <Route path="/register" element={<Navigate to="/login" replace/>}/><Route path="/access" element={<Navigate to="/login" replace/>}/><Route path="/dashboard" element={<Navigate to="/home" replace/>}/><Route path="/trucks" element={<Navigate to="/truck-booking" replace/>}/>
   <Route element={<AuthLayout/>}>
    <Route path="/language" element={guest(<LanguagePage/>)}/>
    <Route path="/login" element={guest(hasChosen?<LoginPage/>:<Navigate to="/language" replace/>)}/>
