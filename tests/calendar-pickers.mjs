@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+for(const app of ['web','mobile']){
+ const {isoDate,parseDate,dateBounds,inRange,initialDate,calendarCells,monthStart,monthAllowed,monthForYear,shiftMonth}=await import(`../${app}/src/components/common/calendar.js`);
+ const {validateDateOfBirth}=await import(`../${app}/src/validation/manualVerificationValidation.js`);
+ const {truckLabel}=await import(`../${app}/src/translations/truckLabels.js`);
+ const fixed=new Date(2026,11,7,0,5),future=dateBounds('future',fixed),dob=dateBounds('dob',fixed);
+ assert.equal(future.min,'2026-12-07');assert.equal(dob.min,'1906-12-07');assert.equal(dob.max,'2008-12-07');
+ assert.equal(initialDate('',dob.min,dob.max,fixed),dob.max);assert.equal(initialDate('2024-02-29',future.min,future.max,fixed),future.min);
+ assert.equal(initialDate('1985-04-15',dob.min,dob.max,fixed),'1985-04-15');
+ for(const invalid of ['2025-02-29','2026-02-30','2026-13-01','2026-12-00','2026-2-01','',null])assert.equal(parseDate(invalid),null);
+ assert.equal(isoDate(parseDate('2024-02-29')),'2024-02-29');
+ assert.equal(calendarCells(parseDate('2024-02-01')).filter(Boolean).length,29);assert.equal(calendarCells(parseDate('2025-02-01')).filter(Boolean).length,28);
+ assert.equal(isoDate(shiftMonth(parseDate('2026-12-01'),1)),'2027-01-01');assert.equal(isoDate(shiftMonth(parseDate('2027-01-01'),-1)),'2026-12-01');
+ assert.equal(monthAllowed(parseDate('2026-11-01'),future.min,future.max),false);assert.equal(monthAllowed(parseDate('2026-12-01'),future.min,future.max),true);
+ assert.equal(isoDate(monthForYear(monthStart(parseDate('1985-01-15')),1906,dob.min,dob.max)),'1906-12-01');
+ assert.equal(isoDate(monthForYear(monthStart(parseDate('1985-12-15')),2008,dob.min,dob.max)),'2008-12-01');
+ assert.equal(inRange('2026-12-06',future.min,future.max),false);assert.equal(inRange('2026-12-07',future.min,future.max),true);
+ assert.equal(inRange('2008-12-08',dob.min,dob.max),false);assert.equal(inRange('1906-12-06',dob.min,dob.max),false);
+ const real=dateBounds('dob');assert.equal(validateDateOfBirth(real.min),null);assert.equal(validateDateOfBirth(real.max),null);
+ const picker=read(app==='web'?'web/src/components/common/SchedulePicker.jsx':'mobile/src/screens/trucks/SchedulePicker.js');
+ assert.match(picker,/dateBounds\(policy\)/);assert.match(picker,/inRange\(selected,min,max\)/);assert.match(picker,/if\(readOnly\)return/);assert.match(picker,/scheduleTimestamp\(date,time\)/);assert.match(picker,/onChange\(''\)/);
+ const flow=read(app==='web'?'web/src/pages/trucks/TruckFlow.jsx':'mobile/src/screens/trucks/TruckFlow.js');
+ assert.match(flow,/k==='rcValidity'\?<SchedulePicker[^\n]*?readOnly=\{a.rcMode==='automatic'\}/);
+ assert.match(flow,/<SchedulePicker kind="date" value=\{post.date\}/);assert.match(flow,/<SchedulePicker kind="time" value=\{post.time\} date=\{post.date\}/);
+ assert.match(flow,/<SchedulePicker kind="date" value=\{marketFilters.date\}[^\n]*?=>setFilter\('date',v\)\} L=\{L\} lang=\{lang\} allowClear\/>/);
+ const manual=read(app==='web'?'web/src/pages/profile/manual/ManualConsentPage.jsx':'mobile/src/screens/profile/manual/ManualConsentScreen.js');
+ assert.match(manual,/k==='dateOfBirth'\?<SchedulePicker kind="date" policy="dob"[^\n]*?readOnly=\{data.locked\}/);
+ for(const lang of ['en','te','hi'])for(const key of ['pickerMonth','pickerYear','pickerPrevious','pickerNext','pickerToday','pickerClear','pickerConfirm','pickDate','pickTime'])assert.notEqual(truckLabel(lang,key),key);
+ console.log(`PASS ${app}: calendar validity, leap years, month/year navigation, age limits, local date, read-only, date/time/filter/RC/DOB wiring and translations`);
+}

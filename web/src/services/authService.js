@@ -1,0 +1,13 @@
+import { provider } from './serviceProvider.js';
+import { validateMobile } from '../validation/mobileValidation.js';
+import { validateOtp } from '../validation/otpValidation.js';
+const guard = async fn => { try{ return await fn(); }catch(e){ if(e?.message==='storage.recoveryRequired') return {success:false,code:'storage.recoveryRequired',message:'Local app storage could not be accessed. Please retry storage recovery.'}; return { success:false, code:'UNEXPECTED_ERROR', message:'Something went wrong.' }; } };
+export const sendOtp = m => guard(async()=>{ const r=validateMobile(m); return r.valid ? provider.auth.sendOtp(r.normalized) : { success:false, code:r.code, message:'Invalid mobile number.' }; });
+export const verifyOtp = (id,otp) => guard(async()=>{ const r=validateOtp(otp); return r.valid ? provider.auth.verifyOtp(id,otp) : { success:false, code:r.code, message:'Enter the 6-digit OTP.' }; });
+export const resendOtp = id => guard(()=>provider.auth.resendOtp(id));
+export const getActiveChallenge = () => guard(()=>provider.auth.getActiveChallenge());
+export const cancelChallenge = () => guard(()=>provider.auth.cancelChallenge());
+export const getDemoHint = () => provider.auth.getDemoHint();
+export const restoreSession = () => guard(()=>provider.session.restoreSession());
+export const getCurrentUser = async () => { const r = await restoreSession(); return r.success ? r.data.user : null; };
+export const logout = () => guard(()=>provider.session.logout());

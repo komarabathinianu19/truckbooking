@@ -1,0 +1,2 @@
+import React from 'react';import {useFocusEffect} from '@react-navigation/native';import {useAuth} from '../../context/AuthContext';import TruckFlow from './TruckFlow';
+export default function TruckEntry({route,navigation}){const {refreshUser}=useAuth();useFocusEffect(React.useCallback(()=>{refreshUser();},[refreshUser]));return <TruckFlow booking={route.name==='TruckBooking'} navigation={navigation} initialMode={route.params?.initialMode} onProfile={()=>navigation.navigate('Profile')} onExit={()=>navigation.navigate('Home')}/>;}

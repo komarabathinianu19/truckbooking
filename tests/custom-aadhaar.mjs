@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+const app=process.argv[2],map=new Map();globalThis.localStorage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};globalThis.__DEV__=true;
+const imp=p=>import(new URL('../'+app+'/src/'+p,import.meta.url));
+const {mockStorage:S}=await imp('mock/storage/mockStorage.js');const {mockConfig:C}=await imp('mock/config/mockConfig.js');const {authMock:a}=await imp('mock/services/auth.mock.js');const {aadhaarMock:b}=await imp('mock/services/aadhaarVerification.mock.js');await S.ready();C.delayMinMs=0;C.delayMaxMs=0;C.aadhaar.resendCooldownSec=0;
+const login=await a.sendOtp('9123456789');assert((await a.verifyOtp(login.data.challengeId,C.demoOtp)).success);
+assert.equal((await b.sendOtp('300000000007')).code,'CONSENT_REQUIRED');assert((await b.saveConsent()).success);
+assert.equal((await b.sendOtp('123456789012')).code,'INVALID_AADHAAR');
+const c=await b.sendOtp('300000000007');assert(c.success,JSON.stringify(c));const r=await b.resendOtp(c.data.challengeId);assert(r.success,JSON.stringify(r));const id=r.data.challengeId;
+assert.equal((await b.getIdentityDetails(id)).success,false);assert.equal((await b.verifyOtp(id,'000000')).code,'INVALID_OTP');assert((await b.verifyOtp(id,C.aadhaar.otp)).success);
+const details=await b.getIdentityDetails(id);assert.equal(details.data.identity.maskedAadhaar,'XXXX XXXX 0007');assert.equal(details.data.identity.fullName,'Sample User Demo');assert(!JSON.stringify(S.get(C.keys.aadhaarChallenge)).includes('300000000007'));
+const done=await b.confirm(id);assert(done.success,JSON.stringify(done));assert.equal(done.data.record.demoMode,true);assert.equal(done.data.user.profileVerificationStatus,'VERIFIED');assert.equal((await b.confirm(id)).success,false);console.log(app,'custom Aadhaar flow PASS');

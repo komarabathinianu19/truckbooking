@@ -1,0 +1,1 @@
+export default function Spinner({ label }){ return <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-muted"><div className="h-9 w-9 animate-spin rounded-full border-4 border-line border-t-teal"/>{label&&<span className="text-sm">{label}</span>}</div>; }

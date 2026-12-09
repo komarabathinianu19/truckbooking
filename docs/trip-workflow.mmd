@@ -1,0 +1,35 @@
+stateDiagram-v2
+ [*] --> AWAITING_DRIVER: booking confirmed
+ AWAITING_DRIVER --> DRIVER_ASSIGNED: assign driver
+ DRIVER_ASSIGNED --> APPROACHING: depart
+ APPROACHING --> AT_PICKUP: arrive
+ AT_PICKUP --> PICKUP_VERIFIED: customer code verified
+ PICKUP_VERIFIED --> LOADING: start loading
+ LOADING --> LOADED: record goods
+ LOADED --> LOAD_CONFIRMED: customer confirms
+ LOAD_CONFIRMED --> IN_TRANSIT: start
+ IN_TRANSIT --> AT_DESTINATION: arrive
+ AT_DESTINATION --> UNLOADING: start unloading
+ UNLOADING --> UNLOADED: record goods
+ UNLOADED --> DELIVERED: customer code verified
+ LOADED --> LOADING: customer rejects record
+ AWAITING_DRIVER --> CANCELLED: cancel
+ DRIVER_ASSIGNED --> CANCELLED: cancel
+ APPROACHING --> CANCELLED: cancel
+ AT_PICKUP --> CANCELLED: cancel
+ PICKUP_VERIFIED --> CANCELLED: cancel
+ IN_TRANSIT --> BROKEN_DOWN: breakdown
+ BROKEN_DOWN --> IN_TRANSIT: resume
+ AT_DESTINATION --> DELIVERY_FAILED: cannot deliver
+ DELIVERY_FAILED --> AT_DESTINATION: retry
+ DELIVERY_FAILED --> RETURN_PROPOSED: propose return
+ RETURN_PROPOSED --> RETURNING: customer approves
+ RETURN_PROPOSED --> DELIVERY_FAILED: customer rejects
+ RETURNING --> BROKEN_DOWN: breakdown
+ BROKEN_DOWN --> RETURNING: resume
+ RETURNING --> RETURN_ARRIVED: arrive
+ RETURN_ARRIVED --> RETURN_UNLOADED: record goods
+ RETURN_UNLOADED --> RETURNED: customer code verified
+ RETURNED --> [*]
+ DELIVERED --> [*]
+ CANCELLED --> [*]

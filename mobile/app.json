@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "TruckHive",
+    "slug": "truckhive-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#082F59",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.srenterprises.truckhive"
+    },
+    "android": {
+      "package": "com.srenterprises.truckhive"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow TruckHive to use your camera for prototype verification.",
+          "microphonePermission": "Allow TruckHive to record audio for prototype verification.",
+          "recordAudioAndroid": true
+        }
+      ]
+    ]
+  }
+}

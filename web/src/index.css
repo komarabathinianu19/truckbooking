@@ -1,0 +1,24 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+body{font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#F6F8FC;color:#10213B}
+.btn{@apply w-full rounded-xl bg-navy px-5 py-3 font-semibold text-white shadow-card transition hover:bg-brand disabled:cursor-not-allowed disabled:opacity-50}
+/* Shared premium action styles; navigation, chips and calendar cells stay independent. */
+.btn,.th-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px solid transparent;border-radius:14px;padding:12px 18px;font-weight:700;font-size:14px;line-height:1.4;text-align:center;white-space:normal;transition:background .16s ease,box-shadow .16s ease,transform .16s ease;cursor:pointer}
+.btn{width:100%;min-height:52px;font-size:16px}
+.btn,.th-primary{background:linear-gradient(145deg,#103e70,#082f59);color:white;border-color:#082f59;box-shadow:0 4px 10px #082f5925}
+.th-secondary{background:white;color:#082f59;border-color:#b8cde2;box-shadow:0 2px 5px #082f5908}
+.th-danger{background:#b91c1c;color:white;border-color:#b91c1c}
+.th-danger-outline{background:white;color:#b91c1c;border-color:#f1b9b9}
+.th-warning{background:#fff4d4;color:#75420a;border-color:#e9b94d}
+.th-success{background:#167344;color:white;border-color:#167344}
+:is(.btn,.th-primary):hover:not(:disabled){background:#12528e;box-shadow:0 5px 13px #082f5933}
+.th-secondary:hover:not(:disabled){background:#f0f6fc;border-color:#729bc3}
+.th-danger-outline:hover:not(:disabled){background:#fff1f1}
+.th-warning:hover:not(:disabled){background:#ffe8ae}
+.th-success:hover:not(:disabled){background:#105d36}
+.th-danger:hover:not(:disabled){background:#991b1b}
+:is(.btn,.th-action):active:not(:disabled){transform:translateY(1px) scale(.99);box-shadow:none}
+:is(.btn,.th-action):disabled{background:#e5eaf0;color:#64748b;border-color:#dce3eb;box-shadow:none;opacity:1;cursor:not-allowed}
+button:focus-visible{outline:2px solid #1769ae;outline-offset:3px}
+input[type=file]::file-selector-button{border:1px solid #b8cde2;border-radius:10px;background:white;color:#082f59;font-weight:700;padding:9px 13px;margin-right:10px;cursor:pointer}
+input[type=file]:disabled::file-selector-button{opacity:.5;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){.btn,.th-action{transition:none}.btn:active,.th-action:active{transform:none}}

@@ -1,0 +1,15 @@
+import { useEffect, useState } from 'react'; import { useNavigate } from 'react-router-dom'; import { Fingerprint, FileCheck2, FlaskConical, FilePen } from 'lucide-react';
+import BackButton from '../../components/common/BackButton.jsx'; import { useAuth } from '../../context/AuthContext.jsx'; import { useLanguage } from '../../context/LanguageContext.jsx';
+import { getManualVerificationDraft, clearManualVerificationDraft } from '../../services/verificationService.js';
+const Card = ({ Icon, title, desc, onClick, demo, t }) => <button type="button" onClick={onClick} className="flex w-full items-start gap-4 rounded-2xl border border-line bg-white p-5 text-left shadow-card transition hover:border-teal">
+  <span className="rounded-xl bg-navy p-3 text-gold"><Icon size={26}/></span><span className="min-w-0 flex-1"><span className="block font-bold text-navy">{title}</span><span className="mt-1 block text-sm text-muted">{desc}</span>
+  {demo&&<span className="mt-2 inline-flex items-center gap-1 rounded-full bg-gold/20 px-2 py-0.5 text-xs font-semibold text-navy"><FlaskConical size={12}/>{t('verificationMethods.demoBadge')}</span>}</span></button>;
+export default function VerificationMethodPage(){ const { t } = useLanguage(); const { user, refreshUser } = useAuth(); const nav = useNavigate(); const [draft,setDraft] = useState(null);
+ useEffect(()=>{ if(['VERIFIED','PENDING_REVIEW'].includes(user.profileVerificationStatus)){ nav('/profile',{ replace:true }); return; } getManualVerificationDraft().then(r=>{ if(r.success) setDraft(r.data.draft); }); },[user,nav]);
+ const discard = async () => { if(!window.confirm(t('verificationMethods.discardConfirm'))) return; await clearManualVerificationDraft(); await refreshUser(); setDraft(null); };
+ return <div className="mx-auto max-w-lg"><BackButton fallback="/profile"/><h1 className="text-xl font-extrabold text-navy">{t('verificationMethods.title')}</h1><p className="mb-4 mt-1 text-sm text-muted">{t('verificationMethods.subtitle')}</p>
+  {draft&&<div className="mb-4 rounded-2xl border border-gold/60 bg-gold/15 p-4"><h2 className="flex items-center gap-2 font-bold text-navy"><FilePen size={18}/>{t('verificationMethods.resumeTitle')}</h2><p className="mt-1 text-sm text-muted">{t('verificationMethods.resumeDesc')}</p>
+    <div className="mt-3 flex gap-2"><button className="btn !w-auto flex-1" onClick={()=>nav((draft.manualMode==='SELFIE_VIDEO_ONLY'?'/profile/verify/manual/continue':'/profile/verify/manual'))}>{t('verificationMethods.resume')}</button>
+    <button onClick={discard} className="th-action th-danger-outline flex-1">{t('verificationMethods.discard')}</button></div></div>}
+  <div className="space-y-3"><Card t={t} Icon={Fingerprint} title={t('verificationMethods.automaticTitle')} desc={t('verificationMethods.automaticDesc')} onClick={()=>nav('/profile/verify/automatic')}/>
+   <Card t={t} Icon={FileCheck2} demo title={t('selfieOnly.title')} desc={t('selfieOnly.intro')} onClick={()=>nav('/profile/verify/manual')}/></div></div>; }

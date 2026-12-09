@@ -1,0 +1,5 @@
+import React from 'react'; import { Pressable, View, Text } from 'react-native'; import { Ionicons } from '@expo/vector-icons'; import { colors } from '../../theme/colors';
+export default function ServiceCard({ order, title, desc, icon, onPress }){ return <Pressable onPress={onPress} accessibilityRole="button" style={{ flexDirection:'row', alignItems:'center', backgroundColor:'#fff', borderRadius:16, borderWidth:1, borderColor:colors.border, padding:18, marginBottom:12, elevation:2, shadowColor:'#082F59', shadowOpacity:0.08, shadowRadius:10, shadowOffset:{ width:0, height:4 } }}>
+  <View style={{ backgroundColor:colors.navy, borderRadius:16, padding:14 }}><Ionicons name={icon} size={28} color={colors.gold}/></View>
+  <View style={{ marginLeft:14, flex:1 }}><Text style={{ color:colors.teal, fontWeight:'800', fontSize:12 }}>0{order}</Text><Text style={{ color:colors.navy, fontWeight:'700', fontSize:17 }}>{title}</Text><Text style={{ color:colors.muted, fontSize:13 }}>{desc}</Text></View>
+  <Ionicons name="chevron-forward" size={20} color={colors.muted}/></Pressable>; }
