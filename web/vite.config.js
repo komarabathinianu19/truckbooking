@@ -110,6 +110,17 @@ export default defineConfig(({ command }) => {
 
     };
 
+    // Login OTP (Twilio Verify) goes to the backend through the dev server, so the browser stays same-origin.
+    proxy['/api'] = {
+      target: 'http://127.0.0.1:8087',
+      changeOrigin: true,
+      configure: proxyServer => {
+        proxyServer.on('proxyReq', proxyReq => {
+          proxyReq.removeHeader('origin');
+        });
+      }
+    };
+
   }
 
   return {

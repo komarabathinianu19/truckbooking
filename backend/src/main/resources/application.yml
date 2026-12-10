@@ -53,3 +53,5 @@ aadhaar:
   origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   connect-ms: ${AADHAAR_CONNECT_TIMEOUT_MS:5000}
   read-ms: ${AADHAAR_READ_TIMEOUT_MS:15000}
+
+

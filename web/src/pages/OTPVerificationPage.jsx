@@ -18,7 +18,7 @@ export default function OTPVerificationPage(){ const { t, err } = useLanguage();
  const change = async () => { await cancelChallenge(); setOtp(''); setError(''); nav(authPath('/login',destination),{replace:true}); };
  return <div><BackButton onClick={change}/><h1 className="text-3xl font-extrabold text-navy">{t('otpTitle')}</h1><p className="mt-3 text-muted">{t('otpSub')} <b className="text-ink">{ch.maskedMobile}</b></p>
   <div className="mt-8"><OtpInput value={otp} onChange={v=>{setOtp(v);setError('');}} disabled={busy}/></div>
-  <p className="mt-3 rounded-lg bg-gold/15 px-3 py-2 text-sm text-navy">{t('demoOtp')}: {getDemoHint()}</p>
+  {getDemoHint()&&<p className="mt-3 rounded-lg bg-gold/15 px-3 py-2 text-sm text-navy">{t('demoOtp')}: {getDemoHint()}</p>}
   {error&&<p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}{info&&<p className="mt-3 text-sm text-green-600">{info}</p>}
   <button className="btn mt-6" disabled={otp.length!==6||busy} onClick={submit}>{busy?t('verifying'):t('verify')}</button>
   <div className="mt-5 flex items-center justify-between text-sm">

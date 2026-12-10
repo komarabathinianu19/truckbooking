@@ -31,7 +31,7 @@ public class SecurityConfig {
   UrlBasedCorsConfigurationSource cs=new UrlBasedCorsConfigurationSource();cs.registerCorsConfiguration("/**",cors);
   return http.csrf(c->c.disable()).cors(c->c.configurationSource(cs))
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-   .authorizeHttpRequests(a->a.requestMatchers("/actuator/health").permitAll().anyRequest().authenticated())
+   .authorizeHttpRequests(a->a.requestMatchers("/actuator/health","/api/v1/auth/otp/send","/api/v1/auth/otp/verify").permitAll().anyRequest().authenticated())
    .exceptionHandling(e->e.authenticationEntryPoint((req,resp,ex)->{resp.setStatus(401);resp.setContentType("application/json");resp.getWriter().write("{\"success\":false,\"code\":\"UNAUTHORIZED\",\"message\":\"Internal tester authorization required.\"}");}))
    .addFilterBefore(new OncePerRequestFilter(){
     protected void doFilterInternal(HttpServletRequest req,HttpServletResponse resp,FilterChain chain)throws ServletException,IOException{
