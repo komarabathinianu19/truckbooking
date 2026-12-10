@@ -1,0 +1,42 @@
+
+# Dependencies
+node_modules/
+
+# Build outputs
+target/
+dist/
+build/
+.expo/
+.gradle/
+coverage/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+*.p12
+
+# Logs
+*.log
+
+# IDE
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+
+# Backup and temporary files
+*.bak
+*.backup
+*.tmp
+*.zip
+*.sql.gz
+*.dump
+

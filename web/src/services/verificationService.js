@@ -1,3 +1,4 @@
+export { setAadhaarTesterToken } from '../mock/services/aadhaarVerification.mock.js';
 import { provider } from './serviceProvider.js';
 import { validateAadhaar } from '../validation/aadhaarValidation.js';
 import { validateOtp } from '../validation/otpValidation.js';

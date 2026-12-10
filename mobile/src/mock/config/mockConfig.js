@@ -3,7 +3,7 @@ export const mockConfig = {
   delayMinMs: 500, delayMaxMs: 1000, sessionTtlMs: 7*24*60*60*1000,
   simulateServiceFailure: false, // set true to test SERVICE_FAILURE handling
   // Stage 02: simulated automatic Aadhaar verification (separate from the MOBILE_LOGIN OTP above)
-  aadhaar: { otp: '654321', otpLength: 6, otpValiditySec: 300, resendCooldownSec: 30, maxAttempts: 5, consentVersion: '1.0',
+  aadhaar: { otp: '123456', otpLength: 6, otpValiditySec: 300, resendCooldownSec: 30, maxAttempts: 5, consentVersion: '1.0',
     simulateServiceFailure: false, simulateIdentityUnavailable: false },
   // Stage 03A: simulated manual government-ID verification draft
   manual: { consentVersion: '1.0', simulateServiceFailure: false },
