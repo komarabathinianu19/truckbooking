@@ -4,13 +4,34 @@ import {
   notifyVerificationEvent
 } from './notifications.mock.js';
 
-import { commitIdentity } from './identityCommit.mock.js';
-import { mockConfig as C } from '../config/mockConfig.js';
-import { mockStorage } from '../storage/mockStorage.js';
-import { mockDelay } from '../utils/mockDelay.js';
-import { ok, fail } from '../utils/mockResponse.js';
-import { aadhaarMessages as M } from '../data/aadhaar.mock.js';
-import { seedVerificationRecords } from '../data/verificationRecords.mock.js';
+import {
+  commitIdentity
+} from './identityCommit.mock.js';
+
+import {
+  mockConfig as C
+} from '../config/mockConfig.js';
+
+import {
+  mockStorage
+} from '../storage/mockStorage.js';
+
+import {
+  mockDelay
+} from '../utils/mockDelay.js';
+
+import {
+  ok,
+  fail
+} from '../utils/mockResponse.js';
+
+import {
+  aadhaarMessages as M
+} from '../data/aadhaar.mock.js';
+
+import {
+  seedVerificationRecords
+} from '../data/verificationRecords.mock.js';
 
 import {
   loadUsers,
@@ -19,170 +40,483 @@ import {
   isMockAdmin
 } from './session.mock.js';
 
+import {
+  customerApi,
+  getCustomerSession
+} from './customerApi.js';
+
+import {
+  syncConfirmedIdentity
+} from './customerProfileSync.js';
+
 // Development-only synthetic Aadhaar verification.
 // This is not genuine UIDAI authentication.
 
 const A = C.aadhaar;
+
 const KS = C.keys.consents;
+
 const KR = C.keys.verificationRecords;
 
 const METHOD = 'AUTOMATIC_AADHAAR';
 
-const records = () =>
-  mockStorage.get(KR) || seedVerificationRecords;
+// Retrieve existing verification records.
 
-const setUserStatus = (user, status) => {
+const records = () =>
+
+  mockStorage.get(KR) ||
+
+  seedVerificationRecords;
+
+// Preserve old export compatibility.
+// Shared tester tokens are no longer used.
+
+export function setAadhaarTesterToken() {}
+
+// Check whether the current frontend and
+// backend sessions belong to the same customer.
+
+function sessionMatches(userId) {
+
+  const currentUser =
+    getSessionUser();
+
+  const backendSession =
+    getCustomerSession();
+
+  return Boolean(
+
+    currentUser &&
+
+    currentUser.id === userId &&
+
+    backendSession &&
+
+    backendSession.customerId === userId
+  );
+}
+
+// Update local progress status without
+// overwriting a confirmed verified identity.
+
+function setUserStatus(user, status) {
+
+  if (!sessionMatches(user.id)) {
+
+    return false;
+  }
+
   const users = loadUsers();
 
   const index = users.findIndex(
-    u => u.id === user.id
+
+    item => item.id === user.id
   );
 
-  if (index >= 0) {
-    users[index] = {
-      ...users[index],
-      profileVerificationStatus: status
-    };
+  if (index < 0) {
 
-    saveUsers(users);
-  }
-};
-
-// Retained temporarily for compatibility with existing exports.
-// No credentials are stored or submitted by the frontend.
-export function setAadhaarTesterToken() {}
-
-const baseUrl = () =>
-  String(
-    import.meta.env?.VITE_AADHAAR_API_BASE_URL || ''
-  ).replace(/\/$/, '');
-
-// Automatic authorization through the local Vite proxy.
-
-async function remote(path, body) {
-
-  const url = baseUrl();
-
-  if (!import.meta.env.DEV || url !== '/aadhaar-local') {
-    return fail(
-      'SERVICE_FAILURE',
-      'Automatic demo verification requires the local development proxy.'
-    );
+    return false;
   }
 
-  try {
+  if (
 
-    const response = await fetch(
-      url + '/' + path,
-      {
-        method: body === undefined ? 'GET' : 'POST',
+    users[index].profileVerificationStatus ===
+      'VERIFIED'
 
-        headers: {
-          'Content-Type': 'application/json'
-        },
+  ) {
 
-        ...(body === undefined
-          ? {}
-          : {
-              body: JSON.stringify(body)
-            })
-      }
-    );
-
-    const result = await response.json();
-
-    if (
-      result &&
-      typeof result.success === 'boolean'
-    ) {
-      return result;
-    }
-
-    return fail(
-      'SERVICE_FAILURE',
-      'Invalid backend response.'
-    );
-
-  } catch {
-
-    return fail(
-      'SERVICE_FAILURE',
-      'Cannot reach the Aadhaar backend.'
-    );
-
+    return false;
   }
+
+  users[index] = {
+
+    ...users[index],
+
+    profileVerificationStatus: status
+  };
+
+  saveUsers(users);
+
+  return true;
 }
 
-// Preserve existing customer eligibility and account checks.
+// Send requests using the authenticated
+// customer's individual access token.
+
+async function remote(
+  userId,
+  path,
+  body
+) {
+
+  if (!sessionMatches(userId)) {
+
+    return fail(
+
+      'NO_SESSION',
+
+      'Your session has changed. Please log in again.'
+    );
+  }
+
+  const result =
+    await customerApi.aadhaar(
+      path,
+      body
+    );
+
+  if (!sessionMatches(userId)) {
+
+    return fail(
+
+      'NO_SESSION',
+
+      'Your session is no longer active.'
+    );
+  }
+
+  return result;
+}
+
+// Preserve the existing eligibility checks
+// and require a matching backend customer.
 
 const guarded = fn => async (...args) => {
 
   await mockStorage.ready();
 
-  const user = getSessionUser();
+  const user =
+    getSessionUser();
 
   if (!user) {
+
     return fail(
+
       'NO_SESSION',
+
       'No active session.'
     );
   }
 
   if (isMockAdmin(user)) {
+
     return fail(
+
       'ACCESS_DENIED',
+
       'Reviewer accounts cannot submit identity applications.'
     );
   }
 
-  if (user.profileVerificationStatus === 'PENDING_REVIEW') {
+  if (
+
+    user.accountSource !== 'SPRING_BOOT' ||
+
+    user.role !== 'CUSTOMER' ||
+
+    !user.id?.startsWith('CUS_') ||
+
+    !sessionMatches(user.id)
+
+  ) {
+
     return fail(
-      'PENDING_REVIEW',
-      'Pending review.'
+
+      'ACCESS_DENIED',
+
+      'Backend customer authentication is required.'
     );
   }
 
-  // Ensure the local demo account matches the configured backend tester.
-  // Never allow different customer accounts to share verification records.
+  if (
 
-  const health = await remote('health');
+    user.profileVerificationStatus ===
+      'PENDING_REVIEW'
+
+  ) {
+
+    return fail(
+
+      'PENDING_REVIEW',
+
+      'Your manual verification is pending review.'
+    );
+  }
+
+  // Confirm that the API is running in
+  // synthetic multi-customer mode.
+
+  const health = await remote(
+
+    user.id,
+
+    'health'
+  );
 
   if (!health.success) {
+
     return health;
   }
 
   if (
+
     health.data?.mode !== 'MOCK' ||
-    health.data?.testerId !== user.id
+
+    health.data?.customerId !== user.id ||
+
+    health.data?.authenticated !== true ||
+
+    health.data?.multiCustomerEnabled !== true ||
+
+    health.data?.isMockData !== true ||
+
+    health.data?.isRealAadhaarVerified !== false
+
   ) {
+
     return fail(
+
       'ACCESS_DENIED',
-      'This customer account is not configured for local demo verification.'
+
+      'Customer identity service could not be validated.'
     );
   }
 
-  const result = await fn(user, ...args);
+  const result =
+    await fn(user, ...args);
 
   await mockStorage.ready();
 
   return result;
 };
 
+// Persist the existing identity-approved
+// notification through the identity journal.
+
+async function publishApproval(
+  userId,
+  verificationId
+) {
+
+  if (!sessionMatches(userId)) {
+
+    return fail(
+
+      'NO_SESSION',
+
+      'Your session has changed.'
+    );
+  }
+
+  const currentRecords = records();
+
+  const existingRecord =
+    currentRecords.find(
+
+      item =>
+
+        item.verificationId === verificationId &&
+
+        item.userId === userId
+    );
+
+  const currentUsers =
+    loadUsers();
+
+  const account =
+    currentUsers.find(
+
+      user => user.id === userId
+    );
+
+  if (
+
+    !existingRecord ||
+
+    !account ||
+
+    account.verificationId !== verificationId ||
+
+    existingRecord.status !== 'VERIFIED' ||
+
+    account.profileVerificationStatus !== 'VERIFIED'
+
+  ) {
+
+    return fail(
+
+      'INVALID_IDENTITY',
+
+      'Confirmed identity record is unavailable.'
+    );
+  }
+
+  // Do not create duplicate approval events.
+
+  const existingEvent =
+    existingRecord.notificationEvents?.some(
+
+      event =>
+
+        event.type === 'IDENTITY_APPROVED'
+    );
+
+  if (existingEvent) {
+
+    await notifyVerificationEvent(
+
+      'IDENTITY_APPROVED',
+
+      existingRecord
+    );
+
+    return ok(
+
+      'Demo verification complete',
+
+      {
+
+        user: getSessionUser(),
+
+        record: existingRecord
+      }
+    );
+  }
+
+  const eventTime =
+    new Date().toISOString();
+
+  const consent =
+
+    (mockStorage.get(KS, {}) || {})[userId];
+
+  const record = {
+
+    ...existingRecord,
+
+    notificationEvents: [
+
+      ...(existingRecord.notificationEvents || [])
+    ],
+
+    consentAccepted: true,
+
+    consentVersion:
+
+      consent?.consentVersion ||
+
+      existingRecord.consentVersion ||
+
+      A.consentVersion,
+
+    consentAt:
+
+      consent?.consentTimestamp ||
+
+      existingRecord.consentAt ||
+
+      null
+  };
+
+  attachVerificationEvent(
+
+    'IDENTITY_APPROVED',
+
+    record,
+
+    eventTime
+  );
+
+  const updatedRecords =
+    currentRecords.map(
+
+      item =>
+
+        item.verificationId === verificationId
+
+          ? record
+
+          : item
+    );
+
+  await commitIdentity(
+
+    updatedRecords,
+
+    currentUsers,
+
+    verificationId,
+
+    userId
+  );
+
+  await notifyVerificationEvent(
+
+    'IDENTITY_APPROVED',
+
+    record
+  );
+
+  if (!sessionMatches(userId)) {
+
+    return fail(
+
+      'NO_SESSION',
+
+      'Your session has changed.'
+    );
+  }
+
+  return ok(
+
+    'Demo verification complete',
+
+    {
+
+      user: getSessionUser(),
+
+      record: records().find(
+
+        item =>
+
+          item.verificationId === verificationId &&
+
+          item.userId === userId
+      )
+    }
+  );
+}
+
+// Existing Aadhaar service interface.
+// All current screen imports remain compatible.
+
 export const aadhaarMock = {
 
-  // 1. Save mandatory consent
+  // 1. Save mandatory customer consent.
 
   saveConsent: guarded(async user => {
 
-    if (user.profileVerificationStatus === 'VERIFIED') {
+    if (
+
+      user.profileVerificationStatus ===
+        'VERIFIED'
+
+    ) {
+
       return fail(
+
         'ALREADY_VERIFIED',
+
         M.already
       );
     }
 
     const result = await remote(
+
+      user.id,
+
       'consent',
+
       {
         accepted: true
       }
@@ -190,64 +524,140 @@ export const aadhaarMock = {
 
     if (result.success) {
 
-      const all = mockStorage.get(KS, {}) || {};
+      const all =
+        mockStorage.get(KS, {}) || {};
 
       mockStorage.set(KS, {
+
         ...all,
 
         [user.id]: {
+
           userId: user.id,
+
           method: METHOD,
+
           consentStatus: 'ACCEPTED',
-          consentVersion: A.consentVersion,
-          consentTimestamp: new Date().toISOString()
+
+          consentVersion:
+            A.consentVersion,
+
+          consentTimestamp:
+            new Date().toISOString()
         }
       });
-
     }
 
     return result;
   }),
 
-  // 2. Send OTP through Spring Boot
+  // 2. Validate synthetic Aadhaar number.
 
-  sendOtp: guarded(async (user, aadhaarNumber) => {
+  validate: guarded(async (
+    user,
+    aadhaarNumber
+  ) => {
 
-    if (user.profileVerificationStatus === 'VERIFIED') {
+    if (
+
+      user.profileVerificationStatus ===
+        'VERIFIED'
+
+    ) {
+
       return fail(
+
         'ALREADY_VERIFIED',
+
+        M.already
+      );
+    }
+
+    return remote(
+
+      user.id,
+
+      'validate',
+
+      {
+        aadhaarNumber
+      }
+    );
+  }),
+
+  // 3. Send Aadhaar OTP.
+  //
+  // Backend checks:
+  // - Synthetic Aadhaar fixture validity
+  // - Customer consent
+  // - Duplicate Aadhaar linking
+  // - Existing customer verification
+  // - OTP request limits
+
+  sendOtp: guarded(async (
+    user,
+    aadhaarNumber
+  ) => {
+
+    if (
+
+      user.profileVerificationStatus ===
+        'VERIFIED'
+
+    ) {
+
+      return fail(
+
+        'ALREADY_VERIFIED',
+
         M.already
       );
     }
 
     const result = await remote(
+
+      user.id,
+
       'send-otp',
+
       {
         aadhaarNumber
       }
     );
 
     if (result.success) {
-      setUserStatus(user, 'IN_PROGRESS');
+
+      setUserStatus(
+
+        user,
+
+        'IN_PROGRESS'
+      );
     }
 
     return result;
   }),
 
-  // 3. Resend OTP
+  // 4. Resend Aadhaar OTP.
 
-  resendOtp: guarded(async (user, challengeId) => {
+  resendOtp: guarded(async (
+    user,
+    challengeId
+  ) => {
 
     return remote(
+
+      user.id,
+
       'resend-otp',
+
       {
         challengeId
       }
     );
-
   }),
 
-  // 4. Verify OTP
+  // 5. Verify Aadhaar OTP.
 
   verifyOtp: guarded(async (
     user,
@@ -256,243 +666,240 @@ export const aadhaarMock = {
   ) => {
 
     return remote(
+
+      user.id,
+
       'verify-otp',
+
       {
+
         challengeId,
-        otp
+
+        otp: String(otp || '').trim()
       }
     );
-
   }),
 
-  // 5. Retrieve active challenge
+  // 6. Retrieve the current active
+  // Aadhaar verification challenge.
 
-  getActiveChallenge: guarded(async () => {
+  getActiveChallenge: guarded(async user => {
 
-    const result = await remote('status');
+    const result = await remote(
+
+      user.id,
+
+      'status'
+    );
 
     if (!result.success) {
+
       return result;
     }
 
     const allowed = [
+
       'ACTIVE',
+
       'OTP_VERIFIED'
     ];
 
-    if (allowed.includes(result.data.status)) {
+    if (
+
+      result.data &&
+
+      allowed.includes(result.data.status)
+
+    ) {
+
       return result;
     }
 
     return fail(
+
       'CHALLENGE_NOT_FOUND',
+
       'No active challenge.'
     );
-
   }),
 
-  // 6. Automatically fetch identity details
+  // 7. Automatically fetch identity details
+  // after successful OTP verification.
 
   getIdentityDetails: guarded(async (
     user,
     challengeId
   ) => {
 
-    return remote(
+    const result = await remote(
+
+      user.id,
+
       'fetch-details',
+
       {
         challengeId
       }
     );
 
+    if (!result.success) {
+
+      return result;
+    }
+
+    const identity =
+      result.data?.identity;
+
+    // The mock provider must never be
+    // represented as genuine UIDAI verification.
+
+    if (
+
+      !identity ||
+
+      identity.isMockData !== true ||
+
+      identity.isRealAadhaarVerified !== false
+
+    ) {
+
+      return fail(
+
+        'INVALID_IDENTITY',
+
+        'Expected a synthetic demo identity.'
+      );
+    }
+
+    return result;
   }),
 
-  // 7. Confirm identity and update customer profile
+  // 8. Confirm identity.
+  //
+  // Spring Boot and MySQL enforce one
+  // Aadhaar identity per customer and prevent
+  // the same identity linking to other customers.
 
   confirm: guarded(async (
     user,
     challengeId
   ) => {
 
-    const consent =
-      (mockStorage.get(KS, {}) || {})[user.id];
+    if (
 
-    if (!consent) {
+      typeof challengeId !== 'string' ||
+
+      !challengeId.trim()
+
+    ) {
+
       return fail(
-        'CONSENT_REQUIRED',
-        M.consentRequired
+
+        'INVALID_REQUEST',
+
+        'Verification challenge is required.'
       );
     }
 
+    // The backend is the authoritative
+    // source for consent and challenge ownership.
+
     const response = await remote(
+
+      user.id,
+
       'confirm',
+
       {
         challengeId
       }
     );
 
     if (!response.success) {
+
       return response;
     }
 
-    const id = response.data?.identity;
+    const confirmed =
+      response.data;
 
     if (
-      !id ||
-      id.isMockData !== true ||
-      id.isRealAadhaarVerified !== false ||
-      response.data.verificationStatus !== 'DEMO_VERIFIED'
+
+      !confirmed ||
+
+      confirmed.challengeId !== challengeId ||
+
+      confirmed.verificationStatus !==
+        'DEMO_VERIFIED' ||
+
+      confirmed.isRealAadhaarVerified !== false ||
+
+      confirmed.identity?.isMockData !== true ||
+
+      confirmed.identity?.isRealAadhaarVerified !== false
+
     ) {
 
       return fail(
-        'SERVICE_FAILURE',
-        'Expected a demo-only profile.'
-      );
 
+        'INVALID_IDENTITY',
+
+        'Invalid backend confirmation response.'
+      );
     }
 
-    // Ensure the original customer session is still active.
+    if (!sessionMatches(user.id)) {
 
-    const currentUser = getSessionUser();
-
-    if (!currentUser || currentUser.id !== user.id) {
       return fail(
+
         'NO_SESSION',
-        'Your session has changed. Please log in again.'
+
+        'Your session has changed.'
       );
     }
 
-    const list = [...records()];
+    // Synchronize verified customer profile.
+    // This uses the existing identity journal
+    // rather than directly granting verification.
 
-    const prior = list.find(
-      r =>
-        r.verificationId === 'KYC_AUTO_' + challengeId &&
-        r.userId === user.id
-    );
+    const synchronized =
+      await syncConfirmedIdentity(
 
-    if (prior) {
+        user.id,
 
-      return ok(
-        'Demo verification complete',
-        {
-          user: getSessionUser(),
-          record: prior
-        }
+        confirmed
       );
 
+    if (!synchronized.success) {
+
+      return synchronized;
     }
 
-    const verifiedAt = new Date().toISOString();
+    const verificationId =
+      synchronized.data?.record?.verificationId;
 
-    const record = {
+    if (!verificationId) {
 
-      verificationId: 'KYC_AUTO_' + challengeId,
-      userId: user.id,
-      fullName: id.fullName,
-      mobileNumber: user.mobileNumber,
-
-      method: METHOD,
-      status: 'VERIFIED',
-      approvalType: 'AUTOMATIC',
-
-      identitySource: 'MOCK_AADHAAR',
-      maskedAadhaar: id.maskedAadhaar,
-
-      authenticationReference:
-        'DEMO_AUTH_' + challengeId,
-
-      consentAccepted: true,
-      consentVersion: consent.consentVersion,
-      consentAt: consent.consentTimestamp,
-
-      verifiedAt,
-      adminVisible: true,
-      demoMode: true,
-
-      verificationStatus: 'DEMO_VERIFIED',
-      isRealAadhaarVerified: false
-
-    };
-
-    const users = loadUsers();
-
-    const index = users.findIndex(
-      u => u.id === user.id
-    );
-
-    if (index < 0) {
       return fail(
-        'NO_SESSION',
-        'Customer account not found.'
+
+        'INVALID_IDENTITY',
+
+        'Local identity synchronization failed.'
       );
     }
 
-    // Update existing customer.
-    // Registered login mobile number remains unchanged.
+    // Preserve the existing
+    // identity-approved notification workflow.
 
-    const updated = {
+    return publishApproval(
 
-      ...users[index],
+      user.id,
 
-      fullName: id.fullName,
-      dateOfBirth: id.dateOfBirth,
-      gender: id.gender,
-      profileImage: id.photo,
-
-      address: {
-        ...id.address,
-        pinCode:
-          id.address?.pinCode ||
-          id.address?.pincode ||
-          ''
-      },
-
-      maskedAadhaar: id.maskedAadhaar,
-
-      profileVerificationStatus: 'VERIFIED',
-      verificationStatus: 'DEMO_VERIFIED',
-      isRealAadhaarVerified: false,
-
-      verificationMethod: METHOD,
-      approvalType: 'AUTOMATIC',
-      identitySource: 'MOCK_AADHAAR',
-
-      verifiedAt,
-      verificationId: record.verificationId
-
-    };
-
-    users[index] = updated;
-
-    attachVerificationEvent(
-      'IDENTITY_APPROVED',
-      record,
-      verifiedAt
+      verificationId
     );
-
-    await commitIdentity(
-      [...list, record],
-      users,
-      record.verificationId,
-      user.id
-    );
-
-    await notifyVerificationEvent(
-      'IDENTITY_APPROVED',
-      record
-    );
-
-    return ok(
-      'Demo verification complete',
-      {
-        user: updated,
-        record
-      }
-    );
-
   }),
 
-  // 8. Cancel verification
+  // 9. Cancel an unfinished verification.
 
   cancel: guarded(async (
     user,
@@ -503,77 +910,141 @@ export const aadhaarMock = {
 
     if (!id) {
 
-      const status = await remote('status');
+      const status = await remote(
 
-      if (status.success) {
-        id = status.data.challengeId;
+        user.id,
+
+        'status'
+      );
+
+      if (!status.success) {
+
+        return status;
       }
 
+      if (
+
+        ['ACTIVE', 'OTP_VERIFIED'].includes(
+          status.data?.status
+        )
+
+      ) {
+
+        id = status.data?.challengeId;
+      }
     }
 
     if (id) {
 
       const result = await remote(
+
+        user.id,
+
         'cancel',
+
         {
           challengeId: id
         }
       );
 
       if (!result.success) {
+
         return result;
       }
-
     }
 
+    const current =
+      getSessionUser();
+
     if (
+
+      current?.id === user.id &&
+
       ['IN_PROGRESS', 'FAILED'].includes(
-        user.profileVerificationStatus
+        current.profileVerificationStatus
       )
+
     ) {
 
       setUserStatus(
-        user,
+
+        current,
+
         'NOT_VERIFIED'
       );
-
     }
 
     return ok('Cancelled');
-
   }),
 
-  // 9. Retrieve customer verification history
+  // 10. Retrieve existing customer
+  // verification history.
 
   getRecords: async () => {
 
     await mockStorage.ready();
+
     await mockDelay();
 
-    const user = getSessionUser();
+    const user =
+      getSessionUser();
 
     if (!user) {
+
       return fail(
+
         'NO_SESSION',
+
         'No active session.'
       );
     }
 
     return ok(
+
       'Verification records',
+
       {
+
         records: records().filter(
-          r => r.userId === user.id
+
+          item =>
+            item.userId === user.id
         )
       }
     );
-
   },
 
-  // Synthetic testing details
+  // 11. Retrieve confirmed backend identity.
 
-  getDemoNumber: () => '2345 6789 0125',
+  getVerifiedProfile: guarded(async user => {
 
-  getDemoHint: () => '123456'
+    const result = await remote(
 
+      user.id,
+
+      'profile'
+    );
+
+    if (!result.success) {
+
+      return result;
+    }
+
+    return syncConfirmedIdentity(
+
+      user.id,
+
+      result.data
+    );
+  }),
+
+  // Development-only synthetic testing details.
+
+  getDemoNumber: () =>
+
+    '2345 6789 0125',
+
+  getDemoHint: () =>
+
+    '123456'
 };

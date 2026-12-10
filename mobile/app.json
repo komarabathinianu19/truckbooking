@@ -21,7 +21,8 @@
           "microphonePermission": "Allow TruckHive to record audio for prototype verification.",
           "recordAudioAndroid": true
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }
