@@ -54,4 +54,16 @@ aadhaar:
   connect-ms: ${AADHAAR_CONNECT_TIMEOUT_MS:5000}
   read-ms: ${AADHAAR_READ_TIMEOUT_MS:15000}
 
+twilio:
+  account-sid: ${TWILIO_ACCOUNT_SID:}
+  auth-token: ${TWILIO_AUTH_TOKEN:}
+  verify-service-sid: ${TWILIO_VERIFY_SERVICE_SID:}
+  base-url: ${TWILIO_BASE_URL:https://verify.twilio.com}
+  connect-ms: ${TWILIO_CONNECT_TIMEOUT_MS:5000}
+  read-ms: ${TWILIO_READ_TIMEOUT_MS:15000}
 
+otp:
+  resend-cooldown-sec: ${OTP_RESEND_COOLDOWN_SEC:30}
+  max-sends-per-mobile-hour: ${OTP_MAX_SENDS_PER_MOBILE_HOUR:5}
+  max-sends-per-ip-hour: ${OTP_MAX_SENDS_PER_IP_HOUR:20}
+  validity-sec: ${OTP_VALIDITY_SEC:600}

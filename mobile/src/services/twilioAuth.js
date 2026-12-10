@@ -16,8 +16,19 @@ const M = { sent:'OTP sent successfully', resent:'A new OTP has been sent', veri
 const KNOWN = { INVALID_MOBILE:'Enter a valid 10-digit Indian mobile number.', RESEND_COOLDOWN:M.cooldown, RATE_LIMITED:M.limited, MAX_ATTEMPTS:M.maxAttempts,
   OTP_EXPIRED:M.expired, INVALID_OTP:M.invalid, OTP_INCOMPLETE:'Please enter the complete 6-digit OTP.' };
 // Network, timeout, misconfiguration and unknown server errors all show the generic service message.
-const toFail = e => e?.code && KNOWN[e.code] ? fail(e.code, KNOWN[e.code]) : fail('SERVICE_FAILURE', M.failure);
+const toFail = e => {
+  if (__DEV__) {
+    console.warn('[TRUCKHIVE OTP ERROR]', {
+      code: e?.code,
+      status: e?.status,
+      message: e?.message
+    });
+  }
 
+  return e?.code && KNOWN[e.code]
+    ? fail(e.code, KNOWN[e.code])
+    : fail('SERVICE_FAILURE', M.failure);
+};
 export function createTwilioAuth({ baseUrl, timeoutMs = 15000, fetchImpl } = {}) {
   const api = createApiClient({ baseUrl, timeoutMs, ...(fetchImpl ? { fetchImpl } : {}) });
   const post = (path, body) => api.request('POST', path, body);
