@@ -18,7 +18,7 @@ export default function OTPVerificationScreen({ navigation }){ const { t, err } 
   <Text style={{ fontSize:28, fontWeight:'800', color:colors.navy, marginTop:24 }}>{t('otpTitle')}</Text>
   <Text style={{ color:colors.muted, marginTop:10 }}>{t('otpSub')} <Text style={{ color:colors.text, fontWeight:'700' }}>{ch.maskedMobile}</Text></Text>
   <View style={{ marginTop:28 }}><OtpInput value={otp} onChange={v=>{ setOtp(v); setError(''); }} disabled={busy}/></View>
-  <Text style={{ marginTop:14, backgroundColor:'rgba(215,172,84,.18)', color:colors.navy, padding:10, borderRadius:10, overflow:'hidden' }}>{t('demoOtp')}: {getDemoHint()}</Text>
+  {!!getDemoHint()&&<Text style={{ marginTop:14, backgroundColor:'rgba(215,172,84,.18)', color:colors.navy, padding:10, borderRadius:10, overflow:'hidden' }}>{t('demoOtp')}: {getDemoHint()}</Text>}
   {!!error&&<Text accessibilityRole="alert" style={{ color:colors.error, marginTop:12 }}>{error}</Text>}{!!info&&<Text style={{ color:colors.success, marginTop:12 }}>{info}</Text>}
   <View style={{ marginTop:24 }}><PrimaryButton title={busy?t('verifying'):t('verify')} onPress={submit} disabled={otp.length!==6} loading={busy}/></View>
   <View style={{ flexDirection:'row', justifyContent:'space-between', marginTop:22 }}>

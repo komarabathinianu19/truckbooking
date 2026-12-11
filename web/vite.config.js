@@ -107,7 +107,31 @@ function backendProxy(prefix, backendPath) {
 
     timeout: 30000,
 
-    proxyTimeout: 30000
+    proxyTimeout: 30000,
+
+    configure: proxyServer => {
+
+      proxyServer.on('proxyReq', (proxyReq, req) => {
+
+        // Remove untrusted client-supplied forwarding headers.
+        proxyReq.removeHeader('X-Forwarded-For');
+        proxyReq.removeHeader('X-Real-IP');
+        proxyReq.removeHeader('Forwarded');
+        proxyReq.removeHeader('X-TruckHive-Client-IP');
+
+        // Forward the actual socket IP address.
+        const clientIP = String(
+          req.socket.remoteAddress || ''
+        ).replace(/^::ffff:/, '');
+
+        if (isAllowedIP(clientIP)) {
+          proxyReq.setHeader(
+            'X-TruckHive-Client-IP',
+            clientIP
+          );
+        }
+      });
+    }
   };
 }
 

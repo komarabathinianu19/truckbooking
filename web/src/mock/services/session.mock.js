@@ -286,7 +286,8 @@ export { isMockAdmin };
 
 export const mockReviewEnabled = () =>
 
-  import.meta.env?.DEV === true;
+  import.meta.env?.DEV === true &&
+  import.meta.env?.VITE_OTP_MODE === "mock";
 
 // Existing reviewer authorization interface.
 

@@ -237,9 +237,9 @@ function newBackendChallenge(
 
     resendAfter < 0 ||
 
-    data.demoMode !== true ||
+    typeof data.demoMode !== "boolean" ||
 
-    data.smsSent !== false
+    data.smsSent !== !data.demoMode
 
   ) {
 
@@ -255,6 +255,10 @@ function newBackendChallenge(
     type: 'MOBILE_LOGIN',
 
     source: 'SPRING_BOOT',
+
+    demoMode: data.demoMode,
+
+    smsSent: data.smsSent,
 
     mobileNumber: mobile,
 
@@ -329,9 +333,9 @@ function sendData(challenge) {
     resendAfterAt:
       challenge.resendAfterAt,
 
-    demoMode: true,
+    demoMode: challenge.source === 'LOCAL_REVIEWER' || challenge.demoMode === true,
 
-    smsSent: false
+    smsSent: challenge.source === 'SPRING_BOOT' && challenge.smsSent === true
   };
 }
 
@@ -630,7 +634,9 @@ async function verifyCustomer(
 
     !customer.id?.startsWith('CUS_') ||
 
-    customer.demoMode !== true
+    typeof challenge.demoMode !== "boolean" ||
+
+    customer.demoMode !== challenge.demoMode
 
   ) {
 
@@ -1131,9 +1137,25 @@ export const authMock = {
     const challenge =
       mockStorage.get(K);
 
-    return otpFor(
-      challenge?.mobileNumber
-    );
+    if (!challenge || challenge.status !== "ACTIVE") {
+      return null;
+    }
+
+    if (
+      challenge.source === "SPRING_BOOT" &&
+      challenge.demoMode !== true
+    ) {
+      return null;
+    }
+
+    if (
+      challenge.source !== "SPRING_BOOT" &&
+      challenge.source !== "LOCAL_REVIEWER"
+    ) {
+      return null;
+    }
+
+    return otpFor(challenge.mobileNumber);
   }
 };
 

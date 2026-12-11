@@ -123,7 +123,7 @@ function validCustomer(customer) {
 
     customer.mobileVerified === true &&
 
-    customer.demoMode === true &&
+    typeof customer.demoMode === "boolean" &&
 
     [
       'NOT_VERIFIED',
@@ -436,7 +436,7 @@ async function syncAccount(customer) {
 
         : manualStatus,
 
-    demoMode: true,
+    demoMode: customer.demoMode,
 
     lastLoginAt: now,
 
@@ -738,7 +738,7 @@ export async function syncConfirmedIdentity(
 
     lastBackendSyncAt: syncedAt,
 
-    demoMode: true,
+    demoMode: account.demoMode,
 
     isMockData: true,
 

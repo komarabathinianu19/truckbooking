@@ -2,6 +2,7 @@
 package com.truckhive.backend;
 
 import java.security.Principal;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -53,19 +54,69 @@ public class CustomerAuthController {
 
     @PostMapping("/send-otp")
     public ResponseEntity<?> sendOtp(
-        @RequestBody SendOtpRequest request
+        @RequestBody SendOtpRequest request,
+        HttpServletRequest httpRequest
     ) {
 
         return ResponseEntity.ok(
 
             success(
-                "Demo OTP request completed.",
+                "OTP request completed.",
                 authService.sendOtp(
-                    request.mobileNumber()
+                    request.mobileNumber(),
+                    resolveClientIp(httpRequest)
                 )
             )
 
         );
+    }
+
+    // Accept forwarded IP only from the local development proxy.
+    private String resolveClientIp(HttpServletRequest request) {
+
+        String remote = request.getRemoteAddr();
+
+        if (remote == null) {
+            return "unknown";
+        }
+
+        boolean loopback =
+            "127.0.0.1".equals(remote) ||
+            "::1".equals(remote) ||
+            "0:0:0:0:0:0:0:1".equals(remote) ||
+            "::ffff:127.0.0.1".equals(remote);
+
+        if (!loopback) {
+            return remote;
+        }
+
+        String forwarded =
+            request.getHeader("X-TruckHive-Client-IP");
+
+        if (forwarded != null) {
+            forwarded = forwarded.trim();
+
+            if ("127.0.0.1".equals(forwarded) ||
+                "::1".equals(forwarded)) {
+                return "127.0.0.1";
+            }
+
+            if (forwarded.matches(
+                "192\\.168\\.1\\.[0-9]{1,3}"
+            )) {
+                int last = Integer.parseInt(
+                    forwarded.substring(
+                        forwarded.lastIndexOf('.') + 1
+                    )
+                );
+
+                if (last >= 1 && last <= 254) {
+                    return "192.168.1." + last;
+                }
+            }
+        }
+
+        return "127.0.0.1";
     }
 
     // 2. Verify OTP and register or log in
@@ -82,7 +133,7 @@ public class CustomerAuthController {
             .body(
 
                 success(
-                    "Demo mobile authentication completed.",
+                    "Mobile authentication completed.",
                     authService.verifyOtp(
                         request.challengeId(),
                         request.otp()
@@ -214,7 +265,8 @@ public class CustomerAuthController {
                  "CHALLENGE_NOT_FOUND" ->
                 HttpStatus.NOT_FOUND;
 
-            case "SERVICE_FAILURE" ->
+            case "SERVICE_FAILURE",
+                 "OTP_NOT_CONFIGURED" ->
                 HttpStatus.SERVICE_UNAVAILABLE;
 
             default ->

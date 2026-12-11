@@ -1,4 +1,3 @@
-
 server:
   port: ${SERVER_PORT:8087}
   address: ${SERVER_BIND:127.0.0.1}
@@ -49,8 +48,6 @@ aadhaar:
   enabled: ${AADHAAR_MOCK_ENABLED:false}
   url: ${AADHAAR_MOCK_API_URL:http://127.0.0.1:8090}
   key: ${AADHAAR_MOCK_API_KEY:}
-  tester-id: ${AADHAAR_TESTER_ID:}
-  tester-token: ${AADHAAR_TESTER_TOKEN:}
   origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   connect-ms: ${AADHAAR_CONNECT_TIMEOUT_MS:5000}
   read-ms: ${AADHAAR_READ_TIMEOUT_MS:15000}
@@ -65,3 +62,17 @@ customer:
     otp-resend-seconds: 30
     otp-max-attempts: 5
     mock-otp-enabled: ${CUSTOMER_MOCK_OTP_ENABLED:false}
+
+twilio:
+  account-sid: ${TWILIO_ACCOUNT_SID:}
+  auth-token: ${TWILIO_AUTH_TOKEN:}
+  verify-service-sid: ${TWILIO_VERIFY_SERVICE_SID:}
+  base-url: ${TWILIO_BASE_URL:https://verify.twilio.com}
+  connect-ms: ${TWILIO_CONNECT_TIMEOUT_MS:5000}
+  read-ms: ${TWILIO_READ_TIMEOUT_MS:15000}
+
+otp:
+  resend-cooldown-sec: ${OTP_RESEND_COOLDOWN_SEC:30}
+  max-sends-per-mobile-hour: ${OTP_MAX_SENDS_PER_MOBILE_HOUR:5}
+  max-sends-per-ip-hour: ${OTP_MAX_SENDS_PER_IP_HOUR:20}
+  validity-sec: ${OTP_VALIDITY_SEC:600}

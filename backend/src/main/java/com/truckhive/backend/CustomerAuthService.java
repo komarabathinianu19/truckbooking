@@ -17,6 +17,7 @@ public class CustomerAuthService {
 
     private final JdbcTemplate db;
     private final CustomerJwtService jwtService;
+    private final OtpService otpService;
 
     private final SecureRandom random =
         new SecureRandom();
@@ -35,6 +36,8 @@ public class CustomerAuthService {
         JdbcTemplate db,
 
         CustomerJwtService jwtService,
+
+        OtpService otpService,
 
         @Value("${customer.auth.otp-expiry-seconds}")
         long otpExpirySeconds,
@@ -55,6 +58,7 @@ public class CustomerAuthService {
 
         this.db = db;
         this.jwtService = jwtService;
+        this.otpService = otpService;
 
         this.otpExpirySeconds = otpExpirySeconds;
         this.otpResendSeconds = otpResendSeconds;
@@ -68,6 +72,7 @@ public class CustomerAuthService {
         String id,
         String mobile,
         String otpHash,
+        String provider,
         String status,
         int attempts,
         long expiresAt
@@ -132,12 +137,12 @@ public class CustomerAuthService {
 
     @Transactional
     public synchronized Map<String, Object> sendOtp(
-        String mobile
+        String mobile, String clientIp
     ) {
 
-        requireMockMode();
-
         String number = normalizeMobile(mobile);
+
+        String provider = mockOtpEnabled ? "MOCK" : "TWILIO";
 
         long now = System.currentTimeMillis();
 
@@ -200,7 +205,13 @@ public class CustomerAuthService {
         // Synthetic OTP only.
         // No real SMS is sent.
 
-        String otp = "123456";
+        if (!mockOtpEnabled) {
+            otpService.send(number, clientIp);
+        }
+
+        String otpHash = mockOtpEnabled
+            ? otpEncoder.encode("123456")
+            : otpEncoder.encode(UUID.randomUUID().toString());
 
         String challengeId =
             UUID.randomUUID().toString();
@@ -219,19 +230,21 @@ public class CustomerAuthService {
                 id,
                 mobile_number,
                 otp_hash,
+                otp_provider,
                 purpose,
                 status,
                 attempts,
                 expires_at,
                 resend_after
             )
-            VALUES (?, ?, ?, 'LOGIN_REGISTER',
+            VALUES (?, ?, ?, ?, 'LOGIN_REGISTER',
                     'PENDING', 0, ?, ?)
             """,
 
             challengeId,
             number,
-            otpEncoder.encode(otp),
+            otpHash,
+            provider,
             expiresAt,
             resendAfter
         );
@@ -252,9 +265,9 @@ public class CustomerAuthService {
 
             "resendAfterAt", resendAfter,
 
-            "demoMode", true,
+            "demoMode", mockOtpEnabled,
 
-            "smsSent", false
+            "smsSent", !mockOtpEnabled
         );
     }
 
@@ -267,8 +280,6 @@ public class CustomerAuthService {
         String otp
 
     ) {
-
-        requireMockMode();
 
         if (challengeId == null ||
             challengeId.isBlank()) {
@@ -294,6 +305,7 @@ public class CustomerAuthService {
             SELECT id,
                    mobile_number,
                    otp_hash,
+                   otp_provider,
                    status,
                    attempts,
                    expires_at
@@ -307,6 +319,7 @@ public class CustomerAuthService {
                 rs.getString("id"),
                 rs.getString("mobile_number"),
                 rs.getString("otp_hash"),
+                rs.getString("otp_provider"),
                 rs.getString("status"),
                 rs.getInt("attempts"),
                 rs.getLong("expires_at")
@@ -325,6 +338,16 @@ public class CustomerAuthService {
         }
 
         OtpSession session = sessions.getFirst();
+
+        String expectedProvider =
+            mockOtpEnabled ? "MOCK" : "TWILIO";
+
+        if (!expectedProvider.equals(session.provider())) {
+            throw new ApiError(
+                "CHALLENGE_INVALID",
+                "OTP provider has changed. Request a new OTP."
+            );
+        }
 
         if (!"PENDING".equals(session.status())) {
 
@@ -376,10 +399,43 @@ public class CustomerAuthService {
             challengeId
         );
 
-        if (!otpEncoder.matches(
-            otp,
-            session.otpHash()
-        )) {
+        boolean verified;
+
+        if ("TWILIO".equals(session.provider())) {
+            try {
+                var result = otpService.verify(
+                    session.mobile(),
+                    otp
+                );
+
+                verified = Boolean.TRUE.equals(
+                    result.get("verified")
+                );
+            } catch (ApiError error) {
+                if ("INVALID_OTP".equals(error.code)) {
+                    verified = false;
+                } else {
+                    if ("OTP_EXPIRED".equals(error.code)) {
+                        db.update(
+                            "UPDATE customer_otp_sessions SET status = ? WHERE id = ?",
+                            "EXPIRED", challengeId
+                        );
+                    } else if ("MAX_ATTEMPTS".equals(error.code)) {
+                        db.update(
+                            "UPDATE customer_otp_sessions SET status = ? WHERE id = ?",
+                            "LOCKED", challengeId
+                        );
+                    }
+
+                    throw error;
+                }
+            }
+        } else {
+            verified = mockOtpEnabled &&
+                otpEncoder.matches(otp, session.otpHash());
+        }
+
+        if (!verified) {
 
             if (attempts >= otpMaxAttempts) {
 
@@ -805,7 +861,7 @@ public class CustomerAuthService {
 
             "role", "CUSTOMER",
 
-            "demoMode", true
+            "demoMode", mockOtpEnabled
         );
     }
 }

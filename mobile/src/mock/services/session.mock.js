@@ -287,7 +287,9 @@ export { isMockAdmin };
 
 export const mockReviewEnabled = () =>
 
-  typeof __DEV__ !== 'undefined' && __DEV__ === true;
+  typeof __DEV__ !== 'undefined' &&
+  __DEV__ === true &&
+  process.env.EXPO_PUBLIC_OTP_MODE === "mock";
 
 // Existing reviewer authorization interface.
 

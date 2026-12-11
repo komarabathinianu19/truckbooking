@@ -58,7 +58,7 @@ function validCredentials(data) {
     data.customer.role === 'CUSTOMER' &&
     data.customer.accountStatus === 'ACTIVE' &&
     data.customer.mobileVerified === true &&
-    data.customer.demoMode === true
+    typeof data.customer.demoMode === "boolean"
   );
 }
 
